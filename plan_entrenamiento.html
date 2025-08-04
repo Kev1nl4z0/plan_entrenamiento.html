@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan de Entrenamiento Interactivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: La aplicación se estructura en torno a tres pestañas principales, una para cada Mezociclo. Este diseño fue elegido porque el informe original se divide claramente en estas tres fases progresivas. Al seleccionar un mezociclo, el usuario ve un resumen visual (gráficos de frecuencia y tipo de entrenamiento) y un desglose detallado semana por semana. Esta arquitectura jerárquica (Mezociclo -> Resumen -> Semanas -> Días) permite al usuario asimilar la información de lo general a lo específico, reduciendo la carga cognitiva y haciendo que el plan de 12 semanas sea fácil de navegar y comprender sin sentirse abrumado. -->
+    <!-- Visualization & Content Choices: 
+        - Mezociclos (Estructura principal) -> Goal: Organizar -> Presentation: Pestañas de navegación -> Interaction: Click para cambiar de vista -> Justification: Es la forma más intuitiva de segmentar las 3 fases principales del plan. Library: HTML/JS.
+        - Frecuencia Semanal -> Goal: Comparar/Informar -> Presentation: Gráfico de Barras -> Interaction: Se actualiza al cambiar de Mezociclo -> Justification: Muestra visualmente el aumento de la carga de entrenamiento a lo largo del plan. Library: Chart.js.
+        - Distribución de Entrenamientos -> Goal: Comparar/Informar -> Presentation: Gráfico de Anillo -> Interaction: Se actualiza al cambiar de Mezociclo -> Justification: Revela el enfoque de cada fase (ej. más cardio, más fuerza). Library: Chart.js.
+        - Detalles del Entrenamiento Diario -> Goal: Informar -> Presentation: Tarjetas detalladas con iconos Unicode -> Interaction: Botón con enlace directo al video -> Justification: Proporciona toda la información necesaria de forma clara y accionable. Library: HTML/Tailwind.
+        - Motivación con IA -> Goal: Inspirar/Enganchar -> Presentation: Mensaje de texto en modal -> Interaction: Botón "Motivación" que llama a la API de Gemini -> Justification: Añade un elemento dinámico y personalizado para mantener la motivación del usuario. Library: Gemini API (LLM).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #3d3d3d;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        .tab-active {
+            background-color: #8c7a6b;
+            color: #ffffff;
+        }
+        .tab-inactive {
+            background-color: #e5e0da;
+            color: #594d42;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-[#594d42] sm:text-5xl">Plan de Entrenamiento Interactivo</h1>
+            <p class="mt-4 text-lg text-gray-600">Tu guía de 12 semanas para ponerte en forma.</p>
+        </header>
+
+        <nav class="flex justify-center mb-10 rounded-lg p-2 bg-[#d1c8be] max-w-md mx-auto">
+            <button id="tab-1" class="tab-btn flex-1 py-2 px-4 text-center font-semibold rounded-md transition-colors duration-300">Mezociclo 1</button>
+            <button id="tab-2" class="tab-1 flex-1 py-2 px-4 text-center font-semibold rounded-md transition-colors duration-300">Mezociclo 2</button>
+            <button id="tab-3" class="tab-btn flex-1 py-2 px-4 text-center font-semibold rounded-md transition-colors duration-300">Mezociclo 3</button>
+        </nav>
+
+        <main id="content-area">
+            
+            <div id="mezociclo-1-content" class="mezociclo-content">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#594d42]">Mezociclo 1: Acondicionamiento General (Semanas 1-4)</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">Esta fase inicial se centra en construir una base sólida. Adaptarás tu cuerpo al ejercicio regular con una combinación de entrenamientos de cuerpo completo, cardio de bajo impacto y fortalecimiento del core. La frecuencia y la intensidad aumentarán gradualmente para prepararte para las siguientes fases.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 mb-12 items-center">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-center mb-4 text-[#594d42]">Frecuencia Semanal</h3>
+                        <div class="chart-container">
+                            <canvas id="frequencyChart1"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-center mb-4 text-[#594d42]">Tipos de Entrenamiento</h3>
+                        <div class="chart-container">
+                            <canvas id="typeChart1"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div id="mezociclo-1-schedule" class="space-y-8"></div>
+            </div>
+
+            <div id="mezociclo-2-content" class="mezociclo-content hidden">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#594d42]">Mezociclo 2: Intensificación (Semanas 5-8)</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">En esta segunda fase, aumentamos la frecuencia a cuatro días por semana. Introducimos una estructura de "Full Body A/B" para variar el estímulo muscular y continuamos desarrollando la resistencia cardiovascular y la estabilidad del core. El objetivo es mejorar la fuerza y la capacidad de trabajo.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 mb-12 items-center">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-center mb-4 text-[#594d42]">Frecuencia Semanal</h3>
+                        <div class="chart-container">
+                            <canvas id="frequencyChart2"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-center mb-4 text-[#594d42]">Tipos de Entrenamiento</h3>
+                        <div class="chart-container">
+                            <canvas id="typeChart2"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div id="mezociclo-2-schedule" class="space-y-8"></div>
+            </div>
+
+            <div id="mezociclo-3-content" class="mezociclo-content hidden">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-[#594d42]">Mezociclo 3: Consolidación y Rendimiento (Semanas 9-12)</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">La fase final maximiza tu condición física entrenando cinco días a la semana. Combinamos las rutinas de fuerza con cardio de alta intensidad (HIIT) para potenciar la quema de grasa y la resistencia. Esta etapa consolida todo el trabajo previo, llevándote a tu punto máximo de rendimiento en el ciclo.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 mb-12 items-center">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-center mb-4 text-[#594d42]">Frecuencia Semanal</h3>
+                        <div class="chart-container">
+                            <canvas id="frequencyChart3"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold text-center mb-4 text-[#594d42]">Tipos de Entrenamiento</h3>
+                        <div class="chart-container">
+                            <canvas id="typeChart3"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div id="mezociclo-3-schedule" class="space-y-8"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal para mensajes motivacionales -->
+    <div id="motivation-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center hidden z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl max-w-sm w-full relative">
+            <button id="close-modal" class="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-xl font-bold">&times;</button>
+            <h3 class="text-2xl font-bold text-[#594d42] mb-4">¡Mensaje Motivacional!</h3>
+            <p id="motivation-text" class="text-gray-700 text-lg mb-4 text-center"></p>
+            <div id="loading-spinner" class="hidden flex justify-center items-center">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-[#8c7a6b]"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const workoutData = {
+                1: {
+                    weeks: [
+                        { title: 'Semana 1 (Del 4 al 10 de agosto de 2025)', schedule: [
+                            { day: 'Martes, 5 de agosto', name: 'Full Body', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Jueves, 7 de agosto', name: 'Cardio Bajo Impacto', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Sábado, 9 de agosto', name: 'Core y Estabilidad', instructor: 'Sergio Peinado', icon: '🧘', link: 'https://www.youtube.com/watch?v=0i-4EtockuE' }
+                        ]},
+                        { title: 'Semana 2 (Del 11 al 17 de agosto de 2025)', schedule: [
+                            { day: 'Lunes, 11 de agosto', name: 'Full Body', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Miércoles, 13 de agosto', name: 'Cardio Bajo Impacto', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Viernes, 15 de agosto', name: 'Core y Estabilidad', instructor: 'Sergio Peinado', icon: '🧘', link: 'https://www.youtube.com/watch?v=0i-4EtockuE' }
+                        ]},
+                        { title: 'Semana 3 (Del 18 al 24 de agosto de 2025)', schedule: [
+                            { day: 'Lunes, 18 de agosto', name: 'Full Body', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Miércoles, 20 de agosto', name: 'Cardio HIIT', instructor: 'Sergio Peinado', icon: '⚡', link: 'https://www.youtube.com/watch?v=E800W7G0dp8' },
+                            { day: 'Viernes, 22 de agosto', name: 'Core y Estabilidad', instructor: 'Sergio Peinado', icon: '🧘', link: 'https://www.youtube.com/watch?v=0i-4EtockuE' }
+                        ]},
+                        { title: 'Semana 4 (Del 25 al 31 de agosto de 2025)', schedule: [
+                            { day: 'Lunes, 25 de agosto', name: 'Full Body', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Miércoles, 27 de agosto', name: 'Cardio HIIT', instructor: 'Sergio Peinado', icon: '⚡', link: 'https://www.youtube.com/watch?v=E800W7G0dp8' },
+                            { day: 'Viernes, 29 de agosto', name: 'Core y Estabilidad', instructor: 'Sergio Peinado', icon: '🧘', link: 'https://www.youtube.com/watch?v=0i-4EtockuE' }
+                        ]}
+                    ]
+                },
+                2: {
+                    weeks: [
+                        { title: 'Semana 5 (Del 1 al 7 de septiembre de 2025)', schedule: [
+                            { day: 'Lunes, 1 de septiembre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 2 de septiembre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Jueves, 4 de septiembre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Sábado, 6 de septiembre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]},
+                        { title: 'Semana 6 (Del 8 al 14 de septiembre de 2025)', schedule: [
+                            { day: 'Lunes, 8 de septiembre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 9 de septiembre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Jueves, 11 de septiembre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Sábado, 13 de septiembre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]},
+                        { title: 'Semana 7 (Del 15 al 21 de septiembre de 2025)', schedule: [
+                            { day: 'Lunes, 15 de septiembre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 16 de septiembre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Jueves, 18 de septiembre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Sábado, 20 de septiembre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]},
+                        { title: 'Semana 8 (Del 22 al 28 de septiembre de 2025)', schedule: [
+                            { day: 'Lunes, 22 de septiembre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 23 de septiembre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Jueves, 25 de septiembre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Sábado, 27 de septiembre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]}
+                    ]
+                },
+                3: {
+                    weeks: [
+                        { title: 'Semana 9 (Del 29 de sep al 5 de oct de 2025)', schedule: [
+                            { day: 'Lunes, 29 de septiembre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 30 de septiembre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Miércoles, 1 de octubre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Viernes, 3 de octubre', name: 'Cardio HIIT', instructor: 'Fausto Murillo', icon: '⚡', link: 'https://www.youtube.com/watch?v=8KFokh-tsHE' },
+                            { day: 'Sábado, 4 de octubre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]},
+                        { title: 'Semana 10 (Del 6 al 12 de octubre de 2025)', schedule: [
+                            { day: 'Lunes, 6 de octubre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 7 de octubre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Miércoles, 8 de octubre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Viernes, 10 de octubre', name: 'Cardio HIIT', instructor: 'Fausto Murillo', icon: '⚡', link: 'https://www.youtube.com/watch?v=8KFokh-tsHE' },
+                            { day: 'Sábado, 11 de octubre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]},
+                        { title: 'Semana 11 (Del 13 al 19 de octubre de 2025)', schedule: [
+                            { day: 'Lunes, 13 de octubre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 14 de octubre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Miércoles, 15 de octubre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Viernes, 17 de octubre', name: 'Cardio HIIT', instructor: 'Fausto Murillo', icon: '⚡', link: 'https://www.youtube.com/watch?v=8KFokh-tsHE' },
+                            { day: 'Sábado, 18 de octubre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]},
+                        { title: 'Semana 12 (Del 20 al 26 de octubre de 2025)', schedule: [
+                            { day: 'Lunes, 20 de octubre', name: 'Full Body A', instructor: 'Sergio Peinado', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Martes, 21 de octubre', name: 'Cardio y Resistencia', instructor: 'Fausto Murillo', icon: '🏃', link: 'https://www.youtube.com/watch?v=-vjnPxTeFGE' },
+                            { day: 'Miércoles, 22 de octubre', name: 'Full Body B', instructor: 'Buff Academy', icon: '💪', link: 'https://www.youtube.com/watch?v=s8pq04nDXQY' },
+                            { day: 'Viernes, 24 de octubre', name: 'Cardio HIIT', instructor: 'Fausto Murillo', icon: '⚡', link: 'https://www.youtube.com/watch?v=8KFokh-tsHE' },
+                            { day: 'Sábado, 25 de octubre', name: 'Core y Estabilidad', instructor: 'Fausto Murillo', icon: '🧘', link: 'https://www.youtube.com/watch?v=vQWC6ef9i2U' }
+                        ]}
+                    ]
+                }
+            };
+
+            const tabs = document.querySelectorAll('.tab-btn');
+            const contents = document.querySelectorAll('.mezociclo-content');
+            const motivationModal = document.getElementById('motivation-modal');
+            const motivationText = document.getElementById('motivation-text');
+            const closeModalBtn = document.getElementById('close-modal');
+            const loadingSpinner = document.getElementById('loading-spinner');
+
+            closeModalBtn.addEventListener('click', () => {
+                motivationModal.classList.add('hidden');
+            });
+
+            async function fetchWithExponentialBackoff(url, options, retries = 3, delay = 1000) {
+                for (let i = 0; i < retries; i++) {
+                    try {
+                        const response = await fetch(url, options);
+                        if (response.ok) {
+                            return response;
+                        }
+                    } catch (error) {
+                        // Network error, retry
+                    }
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2; // Exponential backoff
+                }
+                throw new Error('Max retries exceeded');
+            }
+
+            async function generateMotivation(workoutName) {
+                motivationText.textContent = '';
+                loadingSpinner.classList.remove('hidden');
+                motivationModal.classList.remove('hidden');
+
+                let chatHistory = [];
+                const prompt = `Genera una frase motivacional corta y alentadora (máximo 20 palabras) relacionada con el ejercicio "${workoutName}" para ayudar a alguien a mantenerse enfocado en su plan de entrenamiento.`;
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                try {
+                    const response = await fetchWithExponentialBackoff(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        const text = result.candidates[0].content.parts[0].text;
+                        motivationText.textContent = text;
+                    } else {
+                        motivationText.textContent = 'No se pudo generar una motivación. Inténtalo de nuevo.';
+                    }
+                } catch (error) {
+                    console.error('Error al llamar a la API de Gemini:', error);
+                    motivationText.textContent = 'Error al conectar con el servicio de motivación. Revisa tu conexión.';
+                } finally {
+                    loadingSpinner.classList.add('hidden');
+                }
+            }
+
+            function switchTab(cycleNumber) {
+                tabs.forEach(tab => {
+                    tab.classList.remove('tab-active');
+                    tab.classList.add('tab-inactive');
+                });
+                document.getElementById(`tab-${cycleNumber}`).classList.add('tab-active');
+                document.getElementById(`tab-${cycleNumber}`).classList.remove('tab-inactive');
+
+                contents.forEach(content => content.classList.add('hidden'));
+                document.getElementById(`mezociclo-${cycleNumber}-content`).classList.remove('hidden');
+            }
+
+            tabs.forEach((tab, index) => {
+                tab.addEventListener('click', () => switchTab(index + 1));
+            });
+            
+            function createScheduleHTML(cycleNumber) {
+                const container = document.getElementById(`mezociclo-${cycleNumber}-schedule`);
+                const data = workoutData[cycleNumber];
+                let html = '';
+
+                data.weeks.forEach(week => {
+                    html += `
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <h4 class="text-2xl font-bold mb-4 border-b pb-2 text-[#8c7a6b]">${week.title}</h4>
+                            <ul class="space-y-4">
+                    `;
+                    week.schedule.forEach(workout => {
+                        html += `
+                            <li class="flex items-center justify-between p-4 bg-gray-50 rounded-md">
+                                <div class="flex items-center">
+                                    <span class="text-2xl mr-4">${workout.icon}</span>
+                                    <div>
+                                        <p class="font-bold text-gray-800">${workout.day}</p>
+                                        <p class="text-gray-600">${workout.name} - <span class="font-medium">${workout.instructor}</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="motivation-btn bg-[#d1c8be] text-[#594d42] font-semibold py-2 px-3 rounded-md hover:bg-[#b8a99a] transition-colors duration-300 text-sm" data-workout-name="${workout.name}">✨ Motivación</button>
+                                    <a href="${workout.link}" target="_blank" class="bg-[#8c7a6b] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#594d42] transition-colors duration-300 text-sm">Ver Video</a>
+                                </div>
+                            </li>
+                        `;
+                    });
+                    html += '</ul></div>';
+                });
+                container.innerHTML = html;
+
+                container.querySelectorAll('.motivation-btn').forEach(button => {
+                    button.addEventListener('click', (event) => {
+                        const workoutName = event.target.dataset.workoutName;
+                        generateMotivation(workoutName);
+                    });
+                });
+            }
+            
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#3d3d3d',
+                            font: { size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += context.parsed.y;
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            callback: function(value, index, values) {
+                                const label = this.getLabelForValue(value);
+                                if (label.length > 16) {
+                                    return label.split(' ').map((word, i) => i === 0 ? word : word); // Simple wrap, could be improved
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            };
+            
+            const chartColors = {
+                'Full Body': 'rgba(140, 122, 107, 0.7)',
+                'Cardio': 'rgba(214, 185, 149, 0.7)',
+                'Core': 'rgba(186, 172, 158, 0.7)',
+                'HIIT': 'rgba(255, 115, 87, 0.7)'
+            };
+            
+            function createCharts(cycleNumber) {
+                const data = workoutData[cycleNumber];
+                
+                const frequencyCtx = document.getElementById(`frequencyChart${cycleNumber}`).getContext('2d');
+                const typeCtx = document.getElementById(`typeChart${cycleNumber}`).getContext('2d');
+
+                const weeklyFrequencies = data.weeks.map(week => week.schedule.length);
+                const weekLabels = data.weeks.map((_, index) => {
+                    const firstWeekNum = parseInt(data.weeks[0].title.match(/\d+/)[0]);
+                    return `Semana ${firstWeekNum + index}`;
+                });
+                
+                new Chart(frequencyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: weekLabels,
+                        datasets: [{
+                            label: 'Días de Entrenamiento',
+                            data: weeklyFrequencies,
+                            backgroundColor: 'rgba(140, 122, 107, 0.7)',
+                            borderColor: 'rgba(140, 122, 107, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: { ...chartOptions, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+                });
+
+                const typeCounts = {};
+                data.weeks.forEach(week => {
+                    week.schedule.forEach(workout => {
+                        const type = workout.name.includes('Cardio') ? (workout.name.includes('HIIT') ? 'HIIT' : 'Cardio') : (workout.name.includes('Full Body') ? 'Full Body' : 'Core');
+                        typeCounts[type] = (typeCounts[type] || 0) + 1;
+                    });
+                });
+                
+                new Chart(typeCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(typeCounts),
+                        datasets: [{
+                            label: 'Tipos de Entrenamiento',
+                            data: Object.values(typeCounts),
+                            backgroundColor: Object.keys(typeCounts).map(type => chartColors[type] || 'rgba(100,100,100,0.7)'),
+                            borderColor: 'rgba(255, 255, 255, 0.7)',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: chartOptions
+                });
+            }
+
+            for (let i = 1; i <= 3; i++) {
+                createScheduleHTML(i);
+                createCharts(i);
+            }
+
+            switchTab(1);
+        });
+    </script>
+
+</body>
+</html>
